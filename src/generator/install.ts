@@ -1,6 +1,6 @@
 import { ProjectConfig } from '../types';
 import * as path from 'path';
-import { execa } from 'execa';
+import execa from 'execa';
 import chalk from 'chalk';
 import ora from 'ora';
 

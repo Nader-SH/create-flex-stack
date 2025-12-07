@@ -1,7 +1,7 @@
 import { ProjectConfig } from '../types';
 import * as fs from 'fs-extra';
 import * as path from 'path';
-import { execa } from 'execa';
+import execa from 'execa';
 
 export async function generateFrontend(config: ProjectConfig): Promise<void> {
   if (!config.frontend) return;
@@ -65,22 +65,22 @@ async function generateReactApp(config: ProjectConfig, frontendPath: string): Pr
 
   // Add UI library
   if (config.uiLibrary === 'tailwind' || config.uiLibrary === 'shadcn') {
-    packageJson.devDependencies['tailwindcss'] = '^3.3.6';
-    packageJson.devDependencies['autoprefixer'] = '^10.4.16';
-    packageJson.devDependencies['postcss'] = '^8.4.32';
+    (packageJson.devDependencies as Record<string, string>)['tailwindcss'] = '^3.3.6';
+    (packageJson.devDependencies as Record<string, string>)['autoprefixer'] = '^10.4.16';
+    (packageJson.devDependencies as Record<string, string>)['postcss'] = '^8.4.32';
     if (config.uiLibrary === 'shadcn') {
-      packageJson.dependencies['class-variance-authority'] = '^0.7.0';
-      packageJson.dependencies['clsx'] = '^2.0.0';
-      packageJson.dependencies['tailwind-merge'] = '^2.2.0';
+      (packageJson.dependencies as Record<string, string>)['class-variance-authority'] = '^0.7.0';
+      (packageJson.dependencies as Record<string, string>)['clsx'] = '^2.0.0';
+      (packageJson.dependencies as Record<string, string>)['tailwind-merge'] = '^2.2.0';
     }
   }
 
   // Add state management
   if (config.stateManagement === 'zustand') {
-    packageJson.dependencies['zustand'] = '^4.4.7';
+    (packageJson.dependencies as Record<string, string>)['zustand'] = '^4.4.7';
   } else if (config.stateManagement === 'redux') {
-    packageJson.dependencies['@reduxjs/toolkit'] = '^2.0.1';
-    packageJson.dependencies['react-redux'] = '^9.0.4';
+    (packageJson.dependencies as Record<string, string>)['@reduxjs/toolkit'] = '^2.0.1';
+    (packageJson.dependencies as Record<string, string>)['react-redux'] = '^9.0.4';
   }
 
   await fs.writeFile(path.join(frontendPath, 'package.json'), JSON.stringify(packageJson, null, 2));
