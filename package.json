@@ -1,0 +1,47 @@
+{
+  "name": "create-stack-cli",
+  "version": "1.0.0",
+  "description": "CLI tool to generate fullstack TypeScript boilerplates with VMC architecture",
+  "main": "dist/index.js",
+  "bin": {
+    "create-stack-cli": "./bin/create-stack-cli.js"
+  },
+  "scripts": {
+    "build": "tsc",
+    "dev": "tsx src/index.ts",
+    "test": "tsx src/index.ts test-app",
+    "prepublishOnly": "npm run build"
+  },
+  "keywords": [
+    "cli",
+    "boilerplate",
+    "fullstack",
+    "typescript",
+    "vmc",
+    "backend",
+    "frontend"
+  ],
+  "author": "",
+  "license": "MIT",
+  "dependencies": {
+    "inquirer": "^9.2.12",
+    "chalk": "^4.1.2",
+    "fs-extra": "^11.2.0",
+    "ora": "^5.4.1",
+    "execa": "^5.1.1",
+    "handlebars": "^4.7.8"
+  },
+  "devDependencies": {
+    "@types/inquirer": "^9.0.3",
+    "@types/fs-extra": "^11.0.4",
+    "@types/node": "^20.10.6",
+    "typescript": "^5.3.3",
+    "tsx": "^4.7.0"
+  },
+  "files": [
+    "dist",
+    "bin",
+    "templates"
+  ]
+}
+
