@@ -119,15 +119,13 @@ export function generateExpressPackageJson(config: ProjectConfig): any {
 export function generateExpressServer(config: ProjectConfig): string {
   let swaggerSetup = '';
   if (config.swagger) {
-    swaggerSetup = `import swaggerSetup from './config/swagger';
-swaggerSetup(app);
+    swaggerSetup = `swaggerSetup(app);
 `;
   }
 
   let rateLimitSetup = '';
   if (config.features.rateLimiting) {
-    rateLimitSetup = `import { apiLimiter } from './middleware/rateLimit';
-app.use('/api/', apiLimiter);
+    rateLimitSetup = `app.use('/api/', apiLimiter);
 `;
   }
 
@@ -149,7 +147,8 @@ app.use(cors());
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 
-${rateLimitSetup}${swaggerSetup}
+${rateLimitSetup}
+${swaggerSetup}
 // Routes
 ${config.modules.user ? "app.use('/api/users', userRoutes);" : ''}
 ${config.modules.auth ? "app.use('/api/auth', authRoutes);" : ''}
@@ -549,6 +548,12 @@ export const findById = async (id: string) => {
   });
 };
 
+export const findByEmail = async (email: string) => {
+  return prisma.user.findUnique({
+    where: { email },
+  });
+};
+
 export const create = async (data: CreateUserInput) => {
   return prisma.user.create({
     data,
@@ -618,6 +623,10 @@ export const findById = async (id: string) => {
   return UserModel.findById(id).select('-password').exec();
 };
 
+export const findByEmail = async (email: string) => {
+  return UserModel.findOne({ email }).exec();
+};
+
 export const create = async (data: CreateUserInput) => {
   const user = new UserModel(data);
   await user.save();
@@ -660,6 +669,11 @@ export const findById = async (id: string) => {
   return null;
 };
 
+export const findByEmail = async (email: string) => {
+  // TODO: Implement find user by email
+  return null;
+};
+
 export const create = async (data: CreateUserInput) => {
   // TODO: Implement create user
   return data;
@@ -691,13 +705,25 @@ export const register = async (data: { name: string; email: string; password: st
   const hashedPassword = await bcrypt.hash(data.password, 10);
   const user = await UserModal.create({ ...data, password: hashedPassword });
   
-  const accessToken = jwt.sign({ userId: user.id }, process.env.JWT_SECRET || 'secret', {
-    expiresIn: process.env.JWT_EXPIRES_IN || '1d',
-  });
+  const userId = (user as any).id || (user as any)._id;
+  const jwtSecret = process.env.JWT_SECRET || 'secret';
+  const jwtRefreshSecret = process.env.JWT_REFRESH_SECRET || 'refresh_secret';
   
-  const refreshToken = jwt.sign({ userId: user.id }, process.env.JWT_REFRESH_SECRET || 'refresh_secret', {
-    expiresIn: process.env.JWT_REFRESH_EXPIRES_IN || '7d',
-  });
+  const accessToken = jwt.sign(
+    { userId },
+    jwtSecret,
+    {
+      expiresIn: process.env.JWT_EXPIRES_IN || '1d',
+    }
+  );
+  
+  const refreshToken = jwt.sign(
+    { userId },
+    jwtRefreshSecret,
+    {
+      expiresIn: process.env.JWT_REFRESH_EXPIRES_IN || '7d',
+    }
+  );
 
   return {
     user,
@@ -707,21 +733,83 @@ export const register = async (data: { name: string; email: string; password: st
 };
 
 export const login = async (email: string, password: string): Promise<AuthResult | null> => {
-  // TODO: Get user by email (implement in UserModal)
-  // const user = await UserModal.findByEmail(email);
-  // if (!user || !await bcrypt.compare(password, user.password)) {
-  //   return null;
-  // }
+  const user = await UserModal.findByEmail(email);
+  if (!user || !(user as any).password) {
+    return null;
+  }
   
-  // For now, return mock data - implement properly
-  return null;
+  const isPasswordValid = await bcrypt.compare(password, (user as any).password);
+  if (!isPasswordValid) {
+    return null;
+  }
+  
+  const userId = (user as any).id || (user as any)._id;
+  const jwtSecret = process.env.JWT_SECRET || 'secret';
+  const jwtRefreshSecret = process.env.JWT_REFRESH_SECRET || 'refresh_secret';
+  
+  const accessToken = jwt.sign(
+    { userId },
+    jwtSecret,
+    {
+      expiresIn: process.env.JWT_EXPIRES_IN || '1d',
+    }
+  );
+  
+  const refreshToken = jwt.sign(
+    { userId },
+    jwtRefreshSecret,
+    {
+      expiresIn: process.env.JWT_REFRESH_EXPIRES_IN || '7d',
+    }
+  );
+
+  // Remove password from user object
+  const { password: _, ...userWithoutPassword } = user as any;
+
+  return {
+    user: userWithoutPassword,
+    accessToken,
+    refreshToken,
+  };
 };
 
 export const refreshToken = async (refreshToken: string): Promise<AuthResult | null> => {
   try {
     const decoded = jwt.verify(refreshToken, process.env.JWT_REFRESH_SECRET || 'refresh_secret') as any;
-    // TODO: Get user and generate new tokens
-    return null;
+    const userId = decoded.userId;
+    
+    const user = await UserModal.findById(userId);
+    if (!user) {
+      return null;
+    }
+    
+    const jwtSecret = process.env.JWT_SECRET || 'secret';
+    const jwtRefreshSecret = process.env.JWT_REFRESH_SECRET || 'refresh_secret';
+    
+    const newAccessToken = jwt.sign(
+      { userId },
+      jwtSecret,
+      {
+        expiresIn: process.env.JWT_EXPIRES_IN || '1d',
+      }
+    );
+    
+    const newRefreshToken = jwt.sign(
+      { userId },
+      jwtRefreshSecret,
+      {
+        expiresIn: process.env.JWT_REFRESH_EXPIRES_IN || '7d',
+      }
+    );
+
+    // Remove password from user object if exists
+    const { password: _, ...userWithoutPassword } = user as any;
+
+    return {
+      user: userWithoutPassword,
+      accessToken: newAccessToken,
+      refreshToken: newRefreshToken,
+    };
   } catch {
     return null;
   }
