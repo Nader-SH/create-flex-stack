@@ -1,6 +1,6 @@
 {
   "name": "create-stack-cli",
-  "version": "1.0.2",
+  "version": "1.0.3",
   "description": "CLI tool to generate fullstack TypeScript boilerplates with VMC architecture",
   "main": "dist/index.js",
   "bin": {
@@ -9,7 +9,9 @@
   "scripts": {
     "build": "tsc",
     "dev": "tsx src/index.ts",
-    "test": "tsx src/index.ts test-app",
+    "test": "npm run build && node scripts/test-auto.js",
+    "test:interactive": "npm run build && npm link && node scripts/test-interactive.js",
+    "test:cleanup": "node scripts/cleanup.js",
     "prepublishOnly": "npm run build"
   },
   "keywords": [
