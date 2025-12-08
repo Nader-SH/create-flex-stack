@@ -2,6 +2,14 @@
 
 A comprehensive CLI tool for generating fullstack TypeScript boilerplates with VMC (View, Model, Controller) architecture.
 
+## ⚡ Quick Start
+
+```bash
+npx create-stack-cli my-app
+```
+
+That's it! No installation needed. The CLI will guide you through the setup process.
+
 ## 🚀 Features
 
 ### Backend Frameworks
@@ -88,15 +96,40 @@ A comprehensive CLI tool for generating fullstack TypeScript boilerplates with V
 
 ## 📦 Installation
 
-```bash
-npm install -g create-stack-cli
-```
+> ⚠️ **Important:** This is a CLI tool, not a regular npm package. Do NOT use `npm i create-stack-cli` (it won't work).
 
-Or use with npx:
+### Option 1: Using npx (Recommended) ⭐
+
+**No installation needed!** Just run:
 
 ```bash
 npx create-stack-cli my-app
 ```
+
+This is the recommended way - it downloads and runs the CLI without installing anything.
+
+### Option 2: Global Installation
+
+If you plan to use it frequently, install globally:
+
+```bash
+npm install -g create-stack-cli
+```
+
+Then use it from anywhere:
+
+```bash
+create-stack-cli my-app
+```
+
+### ❌ Don't Use
+
+```bash
+# ❌ This won't work - don't use this!
+npm i create-stack-cli
+```
+
+This installs the package locally but won't make the CLI command available. Use `npx` or global installation instead.
 
 ## 🎯 Usage
 
