@@ -89,6 +89,9 @@ export async function generateExpressBackend(config: ProjectConfig, backendPath:
   if (config.testing) {
     await generateTestingSetup(config, backendPath);
   }
+
+  // Generate database setup guide
+  await generateDatabaseSetupGuide(config, backendPath);
 }
 
 async function generateUserModule(config: ProjectConfig, srcPath: string, backend: string): Promise<void> {
@@ -366,9 +369,26 @@ DB_USER=username
 DB_PASSWORD=password
 DB_NAME=${config.projectName}_db
 `;
+    // Add DATABASE_URL for Prisma
+    if (config.orm === 'prisma') {
+      const dbUrl = config.database === 'postgresql'
+        ? `postgresql://username:password@localhost:5432/${config.projectName}_db?schema=public`
+        : config.database === 'mysql' || config.database === 'mariadb'
+        ? `mysql://username:password@localhost:3306/${config.projectName}_db`
+        : config.database === 'sqlite'
+        ? `file:./dev.db`
+        : `sqlserver://username:password@localhost:1433/${config.projectName}_db`;
+      envContent += `DATABASE_URL="${dbUrl}"
+`;
+    }
   } else if (config.database === 'mongodb') {
     envContent += `MONGODB_URI=mongodb://localhost:27017/${config.projectName}_db
 `;
+    // Add DATABASE_URL for Prisma with MongoDB
+    if (config.orm === 'prisma') {
+      envContent += `DATABASE_URL="${config.projectName}_db"
+`;
+    }
   } else if (config.database === 'redis') {
     envContent += `REDIS_HOST=localhost
 REDIS_PORT=6379
@@ -401,5 +421,250 @@ REDIS_PORT=6379
 
   await fs.writeFile(path.join(backendPath, '.env.example'), envContent);
   await fs.writeFile(path.join(backendPath, '.env'), envContent);
+}
+
+async function generateDatabaseSetupGuide(config: ProjectConfig, backendPath: string): Promise<void> {
+  const db = config.database.toLowerCase();
+  const orm = config.orm.toLowerCase();
+  
+  let guide = `# Database Setup Guide
+
+This guide will help you connect your backend to the ${config.database} database using ${config.orm}.
+
+## 📋 Prerequisites
+
+1. ✅ All packages installed (\`npm install\`)
+2. ✅ Database server installed and running
+3. ✅ Database credentials ready
+
+## 🔧 Step-by-Step Setup
+
+### Step 1: Install and Start Database
+
+`;
+
+  // Database-specific setup instructions
+  if (db === 'postgresql') {
+    guide += `#### Option 1: Using Docker (Recommended)
+\`\`\`bash
+docker run --name postgres-${config.projectName} \\
+  -e POSTGRES_USER=username \\
+  -e POSTGRES_PASSWORD=password \\
+  -e POSTGRES_DB=${config.projectName}_db \\
+  -p 5432:5432 \\
+  -d postgres:latest
+\`\`\`
+
+#### Option 2: Local Installation
+1. Install PostgreSQL from https://www.postgresql.org/download/
+2. Create a database:
+   \`\`\`sql
+   CREATE DATABASE ${config.projectName}_db;
+   \`\`\`
+
+`;
+  } else if (db === 'mysql' || db === 'mariadb') {
+    guide += `#### Option 1: Using Docker (Recommended)
+\`\`\`bash
+docker run --name ${db}-${config.projectName} \\
+  -e MYSQL_ROOT_PASSWORD=root \\
+  -e MYSQL_DATABASE=${config.projectName}_db \\
+  -e MYSQL_USER=username \\
+  -e MYSQL_PASSWORD=password \\
+  -p 3306:3306 \\
+  -d ${db === 'mysql' ? 'mysql:latest' : 'mariadb:latest'}
+\`\`\`
+
+#### Option 2: Local Installation
+1. Install ${db === 'mysql' ? 'MySQL' : 'MariaDB'} from https://www.mysql.com/downloads/ or https://mariadb.org/download/
+2. Create a database:
+   \`\`\`sql
+   CREATE DATABASE ${config.projectName}_db;
+   \`\`\`
+
+`;
+  } else if (db === 'sqlite') {
+    guide += `#### SQLite Setup
+SQLite doesn't require a separate server. The database file will be created automatically when you run migrations.
+
+`;
+  } else if (db === 'mongodb') {
+    guide += `#### Option 1: Using Docker (Recommended)
+\`\`\`bash
+docker run --name mongodb-${config.projectName} \\
+  -e MONGO_INITDB_ROOT_USERNAME=admin \\
+  -e MONGO_INITDB_ROOT_PASSWORD=admin \\
+  -e MONGO_INITDB_DATABASE=${config.projectName}_db \\
+  -p 27017:27017 \\
+  -d mongo:latest
+\`\`\`
+
+#### Option 2: Local Installation
+1. Install MongoDB from https://www.mongodb.com/try/download/community
+2. Start MongoDB service
+
+`;
+  }
+
+  guide += `### Step 2: Update Environment Variables
+
+1. Open the \`.env\` file in the backend directory
+2. Update the database connection details:
+
+`;
+
+  if (orm === 'prisma') {
+    if (db === 'postgresql') {
+      guide += `\`\`\`
+DATABASE_URL="postgresql://username:password@localhost:5432/${config.projectName}_db?schema=public"
+\`\`\`
+
+**Important:** Replace \`username\`, \`password\` with your actual database credentials.
+
+`;
+    } else if (db === 'mysql' || db === 'mariadb') {
+      guide += `\`\`\`
+DATABASE_URL="mysql://username:password@localhost:3306/${config.projectName}_db"
+\`\`\`
+
+**Important:** Replace \`username\`, \`password\` with your actual database credentials.
+
+`;
+    } else if (db === 'sqlite') {
+      guide += `\`\`\`
+DATABASE_URL="file:./dev.db"
+\`\`\`
+
+`;
+    } else if (db === 'mongodb') {
+      guide += `\`\`\`
+DATABASE_URL="${config.projectName}_db"
+MONGODB_URI="mongodb://admin:admin@localhost:27017/${config.projectName}_db?authSource=admin"
+\`\`\`
+
+**Important:** Replace \`admin\`, \`admin\` with your actual MongoDB credentials.
+
+`;
+    }
+  } else {
+    guide += `\`\`\`
+DB_HOST=localhost
+DB_PORT=${db === 'postgresql' ? '5432' : db === 'mysql' || db === 'mariadb' ? '3306' : '1433'}
+DB_USER=username
+DB_PASSWORD=password
+DB_NAME=${config.projectName}_db
+\`\`\`
+
+**Important:** Replace \`username\`, \`password\` with your actual database credentials.
+
+`;
+    if (db === 'mongodb') {
+      guide += `For MongoDB, also update:
+\`\`\`
+MONGODB_URI="mongodb://admin:admin@localhost:27017/${config.projectName}_db?authSource=admin"
+\`\`\`
+
+`;
+    }
+  }
+
+  guide += `### Step 3: Run Database Migrations
+
+`;
+
+  if (orm === 'prisma') {
+    guide += `\`\`\`bash
+# Generate Prisma Client
+npx prisma generate
+
+# Run migrations
+npx prisma migrate dev --name init
+
+# (Optional) Open Prisma Studio to view your database
+npx prisma studio
+\`\`\`
+
+`;
+  } else if (orm === 'typeorm') {
+    guide += `\`\`\`bash
+# TypeORM will auto-sync in development mode
+# For production, create migrations:
+npm run typeorm migration:generate -- -n InitialMigration
+npm run typeorm migration:run
+\`\`\`
+
+`;
+  } else if (orm === 'sequelize') {
+    guide += `\`\`\`bash
+# Create and run migrations
+npx sequelize-cli db:migrate
+\`\`\`
+
+`;
+  } else if (orm === 'mongoose') {
+    guide += `\`\`\`bash
+# Mongoose will connect automatically when the server starts
+# No migrations needed - MongoDB is schema-less
+\`\`\`
+
+`;
+  } else {
+    guide += `\`\`\`bash
+# Follow the ${config.orm} documentation for migration setup
+\`\`\`
+
+`;
+  }
+
+  guide += `### Step 4: Test Database Connection
+
+Start your development server:
+
+\`\`\`bash
+npm run dev
+\`\`\`
+
+You should see:
+- ✅ Database connected successfully
+- 🚀 Server running on http://localhost:3000
+
+If you see an error, check:
+1. Database server is running
+2. Database credentials in \`.env\` are correct
+3. Database name exists
+4. Port number matches your database server
+
+## 🐛 Troubleshooting
+
+### Error: "Connection refused"
+- Make sure your database server is running
+- Check if the port number is correct
+- Verify firewall settings
+
+### Error: "Authentication failed"
+- Double-check username and password in \`.env\`
+- For PostgreSQL: Check \`pg_hba.conf\` settings
+- For MySQL: Verify user has proper permissions
+
+### Error: "Database does not exist"
+- Create the database manually:
+  \`\`\`sql
+  CREATE DATABASE ${config.projectName}_db;
+  \`\`\`
+
+### Prisma: "Can't reach database server"
+- Verify \`DATABASE_URL\` format is correct
+- For PostgreSQL: Format should be \`postgresql://user:password@host:port/database?schema=public\`
+- For MySQL: Format should be \`mysql://user:password@host:port/database\`
+
+## 📚 Additional Resources
+
+- ${config.orm === 'prisma' ? 'Prisma Docs: https://www.prisma.io/docs' : ''}
+- ${config.orm === 'mongoose' ? 'Mongoose Docs: https://mongoosejs.com/docs' : ''}
+- ${config.orm === 'typeorm' ? 'TypeORM Docs: https://typeorm.io/' : ''}
+- ${config.orm === 'sequelize' ? 'Sequelize Docs: https://sequelize.org/docs/v6/' : ''}
+`;
+
+  await fs.writeFile(path.join(backendPath, 'DATABASE_SETUP.md'), guide);
 }
 

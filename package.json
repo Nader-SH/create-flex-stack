@@ -31,11 +31,11 @@
   "license": "MIT",
   "repository": {
     "type": "git",
-    "url": "https://github.com/YOUR_USERNAME/create-flex-stack.git"
+    "url": "https://github.com/Nader-SH/create-flex-stack.git"
   },
-  "homepage": "https://github.com/YOUR_USERNAME/create-flex-stack#readme",
+  "homepage": "https://github.com/Nader-SH/create-flex-stack#readme",
   "bugs": {
-    "url": "https://github.com/YOUR_USERNAME/create-flex-stack/issues"
+    "url": "https://github.com/Nader-SH/create-flex-stack/issues"
   },
   "engines": {
     "node": ">=18.0.0"

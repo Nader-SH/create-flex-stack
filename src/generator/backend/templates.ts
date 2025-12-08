@@ -129,9 +129,61 @@ export function generateExpressServer(config: ProjectConfig): string {
 `;
   }
 
+  // Database connection import
+  let dbImport = '';
+  let dbInit = '';
+  
+  if (config.orm === 'mongoose') {
+    dbImport = "import connectDB from './config/database';";
+    dbInit = `
+// Initialize database connection
+connectDB();
+`;
+  } else if (config.orm === 'typeorm') {
+    dbImport = "import AppDataSource from './config/database';";
+    dbInit = `
+// Initialize database connection
+AppDataSource.initialize()
+  .then(() => {
+    console.log('✅ Database connected successfully');
+  })
+  .catch((error) => {
+    console.error('❌ Database connection error:', error);
+    process.exit(1);
+  });
+`;
+  } else if (config.orm === 'sequelize') {
+    dbImport = "import sequelize from './config/database';";
+    dbInit = `
+// Initialize database connection
+sequelize.authenticate()
+  .then(() => {
+    console.log('✅ Database connected successfully');
+  })
+  .catch((error) => {
+    console.error('❌ Database connection error:', error);
+    process.exit(1);
+  });
+`;
+  } else if (config.orm === 'prisma') {
+    dbImport = "import prisma from './config/database';";
+    dbInit = `
+// Test database connection
+prisma.\$connect()
+  .then(() => {
+    console.log('✅ Database connected successfully');
+  })
+  .catch((error) => {
+    console.error('❌ Database connection error:', error);
+    process.exit(1);
+  });
+`;
+  }
+
   return `import express from 'express';
 import cors from 'cors';
 import dotenv from 'dotenv';
+${dbImport}
 ${config.swagger ? "import swaggerSetup from './config/swagger';" : ''}
 ${config.features.rateLimiting ? "import { apiLimiter } from './middleware/rateLimit';" : ''}
 ${config.modules.user ? "import userRoutes from './routes/user.routes';" : ''}
@@ -142,6 +194,7 @@ dotenv.config();
 const app = express();
 const PORT = process.env.PORT || 3000;
 
+${dbInit}
 // Middleware
 app.use(cors());
 app.use(express.json());
@@ -692,7 +745,7 @@ export const remove = async (id: string) => {
     }
   } else if (moduleName === 'auth') {
     return `import bcrypt from 'bcryptjs';
-import jwt from 'jsonwebtoken';
+import jwt, { SignOptions } from 'jsonwebtoken';
 import * as UserModal from './user.modal';
 
 export interface AuthResult {
@@ -706,23 +759,29 @@ export const register = async (data: { name: string; email: string; password: st
   const user = await UserModal.create({ ...data, password: hashedPassword });
   
   const userId = (user as any).id || (user as any)._id;
-  const jwtSecret = process.env.JWT_SECRET || 'secret';
-  const jwtRefreshSecret = process.env.JWT_REFRESH_SECRET || 'refresh_secret';
+  const jwtSecret: string = process.env.JWT_SECRET || 'secret';
+  const jwtRefreshSecret: string = process.env.JWT_REFRESH_SECRET || 'refresh_secret';
+  const accessTokenExpiresIn: string = process.env.JWT_EXPIRES_IN || '1d';
+  const refreshTokenExpiresIn: string = process.env.JWT_REFRESH_EXPIRES_IN || '7d';
+  
+  const accessTokenOptions: SignOptions = {
+    expiresIn: accessTokenExpiresIn,
+  };
+  
+  const refreshTokenOptions: SignOptions = {
+    expiresIn: refreshTokenExpiresIn,
+  };
   
   const accessToken = jwt.sign(
     { userId },
     jwtSecret,
-    {
-      expiresIn: process.env.JWT_EXPIRES_IN || '1d',
-    }
+    accessTokenOptions
   );
   
   const refreshToken = jwt.sign(
     { userId },
     jwtRefreshSecret,
-    {
-      expiresIn: process.env.JWT_REFRESH_EXPIRES_IN || '7d',
-    }
+    refreshTokenOptions
   );
 
   return {
@@ -744,23 +803,29 @@ export const login = async (email: string, password: string): Promise<AuthResult
   }
   
   const userId = (user as any).id || (user as any)._id;
-  const jwtSecret = process.env.JWT_SECRET || 'secret';
-  const jwtRefreshSecret = process.env.JWT_REFRESH_SECRET || 'refresh_secret';
+  const jwtSecret: string = process.env.JWT_SECRET || 'secret';
+  const jwtRefreshSecret: string = process.env.JWT_REFRESH_SECRET || 'refresh_secret';
+  const accessTokenExpiresIn: string = process.env.JWT_EXPIRES_IN || '1d';
+  const refreshTokenExpiresIn: string = process.env.JWT_REFRESH_EXPIRES_IN || '7d';
+  
+  const accessTokenOptions: SignOptions = {
+    expiresIn: accessTokenExpiresIn,
+  };
+  
+  const refreshTokenOptions: SignOptions = {
+    expiresIn: refreshTokenExpiresIn,
+  };
   
   const accessToken = jwt.sign(
     { userId },
     jwtSecret,
-    {
-      expiresIn: process.env.JWT_EXPIRES_IN || '1d',
-    }
+    accessTokenOptions
   );
   
   const refreshToken = jwt.sign(
     { userId },
     jwtRefreshSecret,
-    {
-      expiresIn: process.env.JWT_REFRESH_EXPIRES_IN || '7d',
-    }
+    refreshTokenOptions
   );
 
   // Remove password from user object
@@ -783,23 +848,29 @@ export const refreshToken = async (refreshToken: string): Promise<AuthResult | n
       return null;
     }
     
-    const jwtSecret = process.env.JWT_SECRET || 'secret';
-    const jwtRefreshSecret = process.env.JWT_REFRESH_SECRET || 'refresh_secret';
+    const jwtSecret: string = process.env.JWT_SECRET || 'secret';
+    const jwtRefreshSecret: string = process.env.JWT_REFRESH_SECRET || 'refresh_secret';
+    const accessTokenExpiresIn: string = process.env.JWT_EXPIRES_IN || '1d';
+    const refreshTokenExpiresIn: string = process.env.JWT_REFRESH_EXPIRES_IN || '7d';
+    
+    const accessTokenOptions: SignOptions = {
+      expiresIn: accessTokenExpiresIn,
+    };
+    
+    const refreshTokenOptions: SignOptions = {
+      expiresIn: refreshTokenExpiresIn,
+    };
     
     const newAccessToken = jwt.sign(
       { userId },
       jwtSecret,
-      {
-        expiresIn: process.env.JWT_EXPIRES_IN || '1d',
-      }
+      accessTokenOptions
     );
     
     const newRefreshToken = jwt.sign(
       { userId },
       jwtRefreshSecret,
-      {
-        expiresIn: process.env.JWT_REFRESH_EXPIRES_IN || '7d',
-      }
+      refreshTokenOptions
     );
 
     // Remove password from user object if exists

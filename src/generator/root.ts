@@ -25,11 +25,32 @@ Fullstack TypeScript application generated with create-stack-cli.
 
 ## 🚀 Quick Start
 
-### Backend
+### 1. Install Dependencies
 
 \`\`\`bash
 cd backend
 npm install
+\`\`\`
+
+### 2. Database Setup
+
+${getDatabaseSetupInstructions(config)}
+
+### 3. Environment Variables
+
+Copy \`.env.example\` to \`.env\` and update with your database credentials:
+
+\`\`\`bash
+cp .env.example .env
+\`\`\`
+
+### 4. Run Database Migrations
+
+${getMigrationInstructions(config)}
+
+### 5. Start Development Server
+
+\`\`\`bash
 npm run dev
 \`\`\`
 
@@ -134,5 +155,144 @@ COMPOSE_PROJECT_NAME=${config.projectName}
 `;
 
   await fs.writeFile(path.join(rootPath, '.env.example'), envExample);
+}
+
+function getDatabaseSetupInstructions(config: ProjectConfig): string {
+  const db = config.database.toLowerCase();
+  const orm = config.orm.toLowerCase();
+
+  if (db === 'postgresql') {
+    return `#### PostgreSQL Setup
+
+**Option 1: Using Docker (Recommended)**
+\`\`\`bash
+docker run --name postgres-${config.projectName} \\
+  -e POSTGRES_USER=postgres \\
+  -e POSTGRES_PASSWORD=postgres \\
+  -e POSTGRES_DB=${config.projectName} \\
+  -p 5432:5432 \\
+  -d postgres:latest
+\`\`\`
+
+**Option 2: Local Installation**
+1. Install PostgreSQL from https://www.postgresql.org/download/
+2. Create a database:
+   \`\`\`bash
+   createdb ${config.projectName}
+   \`\`\`
+
+**Connection String Format:**
+\`\`\`
+DATABASE_URL="postgresql://postgres:postgres@localhost:5432/${config.projectName}?schema=public"
+\`\`\``;
+  } else if (db === 'mysql' || db === 'mariadb') {
+    return `#### ${db === 'mysql' ? 'MySQL' : 'MariaDB'} Setup
+
+**Option 1: Using Docker (Recommended)**
+\`\`\`bash
+docker run --name ${db}-${config.projectName} \\
+  -e MYSQL_ROOT_PASSWORD=root \\
+  -e MYSQL_DATABASE=${config.projectName} \\
+  -e MYSQL_USER=user \\
+  -e MYSQL_PASSWORD=password \\
+  -p 3306:3306 \\
+  -d ${db === 'mysql' ? 'mysql:latest' : 'mariadb:latest'}
+\`\`\`
+
+**Option 2: Local Installation**
+1. Install ${db === 'mysql' ? 'MySQL' : 'MariaDB'} from https://www.mysql.com/downloads/ or https://mariadb.org/download/
+2. Create a database:
+   \`\`\`sql
+   CREATE DATABASE ${config.projectName};
+   \`\`\`
+
+**Connection String Format:**
+\`\`\`
+DATABASE_URL="mysql://user:password@localhost:3306/${config.projectName}"
+\`\`\``;
+  } else if (db === 'sqlite') {
+    return `#### SQLite Setup
+
+SQLite doesn't require a separate server. The database file will be created automatically.
+
+**Connection String Format:**
+\`\`\`
+DATABASE_URL="file:./dev.db"
+\`\`\``;
+  } else if (db === 'mongodb') {
+    return `#### MongoDB Setup
+
+**Option 1: Using Docker (Recommended)**
+\`\`\`bash
+docker run --name mongodb-${config.projectName} \\
+  -e MONGO_INITDB_ROOT_USERNAME=admin \\
+  -e MONGO_INITDB_ROOT_PASSWORD=admin \\
+  -e MONGO_INITDB_DATABASE=${config.projectName} \\
+  -p 27017:27017 \\
+  -d mongo:latest
+\`\`\`
+
+**Option 2: Local Installation**
+1. Install MongoDB from https://www.mongodb.com/try/download/community
+2. Start MongoDB service
+
+**Connection String Format:**
+\`\`\`
+MONGODB_URI="mongodb://admin:admin@localhost:27017/${config.projectName}?authSource=admin"
+\`\`\``;
+  } else {
+    return `#### ${config.database} Setup
+
+Please refer to the official ${config.database} documentation for setup instructions.
+
+**Connection String:**
+Update the \`.env\` file with your ${config.database} connection string.`;
+  }
+}
+
+function getMigrationInstructions(config: ProjectConfig): string {
+  const orm = config.orm.toLowerCase();
+
+  if (orm === 'prisma') {
+    return `\`\`\`bash
+# Generate Prisma Client
+npx prisma generate
+
+# Run migrations
+npx prisma migrate dev --name init
+
+# (Optional) Open Prisma Studio to view data
+npx prisma studio
+\`\`\``;
+  } else if (orm === 'typeorm') {
+    return `\`\`\`bash
+# Run migrations
+npm run migration:run
+\`\`\``;
+  } else if (orm === 'sequelize') {
+    return `\`\`\`bash
+# Run migrations
+npx sequelize-cli db:migrate
+\`\`\``;
+  } else if (orm === 'drizzle') {
+    return `\`\`\`bash
+# Run migrations
+npm run db:migrate
+\`\`\``;
+  } else if (orm === 'knex') {
+    return `\`\`\`bash
+# Run migrations
+npx knex migrate:latest
+\`\`\``;
+  } else if (orm === 'mongoose') {
+    return `\`\`\`bash
+# MongoDB with Mongoose doesn't require migrations
+# The connection will be established automatically when the server starts
+\`\`\``;
+  } else {
+    return `\`\`\`bash
+# Follow your ORM's migration instructions
+\`\`\``;
+  }
 }
 
