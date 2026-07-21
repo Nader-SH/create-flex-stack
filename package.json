@@ -9,7 +9,10 @@
   "scripts": {
     "build": "tsc",
     "dev": "tsx src/index.ts",
-    "test": "npm run build && node scripts/test-auto.js",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "test:coverage": "vitest run --coverage",
+    "test:e2e": "npm run build && node scripts/test-auto.js",
     "test:interactive": "npm run build && npm link && node scripts/test-interactive.js",
     "test:cleanup": "node scripts/cleanup.js",
     "prepublishOnly": "npm run build"
@@ -43,19 +46,20 @@
     "node": ">=18.0.0"
   },
   "dependencies": {
-    "inquirer": "^9.2.12",
     "chalk": "^4.1.2",
-    "fs-extra": "^11.2.0",
-    "ora": "^5.4.1",
     "execa": "^5.1.1",
-    "handlebars": "^4.7.8"
+    "fs-extra": "^11.2.0",
+    "handlebars": "^4.7.8",
+    "inquirer": "^9.2.12",
+    "ora": "^5.4.1"
   },
   "devDependencies": {
-    "@types/inquirer": "^9.0.3",
     "@types/fs-extra": "^11.0.4",
+    "@types/inquirer": "^9.0.3",
     "@types/node": "^20.10.6",
+    "tsx": "^4.7.0",
     "typescript": "^5.3.3",
-    "tsx": "^4.7.0"
+    "vitest": "^1.6.1"
   },
   "files": [
     "dist",

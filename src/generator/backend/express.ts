@@ -361,8 +361,12 @@ NODE_ENV=development
 `;
 
   // Database env vars
-  const sqlDbs = ['postgresql', 'mysql', 'mariadb', 'sqlite', 'sqlserver'];
-  if (sqlDbs.includes(config.database)) {
+  const serverSqlDbs = ['postgresql', 'mysql', 'mariadb', 'sqlserver'];
+  if (config.database === 'sqlite') {
+    // SQLite is file-based: no host/port/credentials, just a file path.
+    envContent += `DATABASE_URL="file:./dev.db"
+`;
+  } else if (serverSqlDbs.includes(config.database)) {
     envContent += `DB_HOST=localhost
 DB_PORT=${config.database === 'postgresql' ? '5432' : config.database === 'mysql' || config.database === 'mariadb' ? '3306' : '1433'}
 DB_USER=username
@@ -375,8 +379,6 @@ DB_NAME=${config.projectName}_db
         ? `postgresql://username:password@localhost:5432/${config.projectName}_db?schema=public`
         : config.database === 'mysql' || config.database === 'mariadb'
         ? `mysql://username:password@localhost:3306/${config.projectName}_db`
-        : config.database === 'sqlite'
-        ? `file:./dev.db`
         : `sqlserver://username:password@localhost:1433/${config.projectName}_db`;
       envContent += `DATABASE_URL="${dbUrl}"
 `;
@@ -384,9 +386,9 @@ DB_NAME=${config.projectName}_db
   } else if (config.database === 'mongodb') {
     envContent += `MONGODB_URI=mongodb://localhost:27017/${config.projectName}_db
 `;
-    // Add DATABASE_URL for Prisma with MongoDB
+    // Add DATABASE_URL for Prisma with MongoDB (Prisma needs the full URI)
     if (config.orm === 'prisma') {
-      envContent += `DATABASE_URL="${config.projectName}_db"
+      envContent += `DATABASE_URL="mongodb://localhost:27017/${config.projectName}_db"
 `;
     }
   } else if (config.database === 'redis') {
@@ -411,7 +413,9 @@ JWT_REFRESH_EXPIRES_IN=7d
 API_URL=http://localhost:3000
 `;
 
-  if (config.features.caching && config.database === 'redis') {
+  // Redis-as-cache alongside a different primary DB. When Redis *is* the
+  // primary DB the vars are already emitted above, so guard against duplication.
+  if (config.features.caching && config.database !== 'redis') {
     envContent += `
 # Redis (Cache)
 REDIS_HOST=localhost

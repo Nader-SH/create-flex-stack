@@ -761,8 +761,10 @@ export const register = async (data: { name: string; email: string; password: st
   const userId = (user as any).id || (user as any)._id;
   const jwtSecret: string = process.env.JWT_SECRET || 'secret';
   const jwtRefreshSecret: string = process.env.JWT_REFRESH_SECRET || 'refresh_secret';
-  const accessTokenExpiresIn: string = process.env.JWT_EXPIRES_IN || '1d';
-  const refreshTokenExpiresIn: string = process.env.JWT_REFRESH_EXPIRES_IN || '7d';
+  // Cast: newer @types/jsonwebtoken narrows expiresIn to a template literal type
+  // that a plain string is not assignable to.
+  const accessTokenExpiresIn = (process.env.JWT_EXPIRES_IN || '1d') as SignOptions['expiresIn'];
+  const refreshTokenExpiresIn = (process.env.JWT_REFRESH_EXPIRES_IN || '7d') as SignOptions['expiresIn'];
   
   const accessTokenOptions: SignOptions = {
     expiresIn: accessTokenExpiresIn,
@@ -805,8 +807,10 @@ export const login = async (email: string, password: string): Promise<AuthResult
   const userId = (user as any).id || (user as any)._id;
   const jwtSecret: string = process.env.JWT_SECRET || 'secret';
   const jwtRefreshSecret: string = process.env.JWT_REFRESH_SECRET || 'refresh_secret';
-  const accessTokenExpiresIn: string = process.env.JWT_EXPIRES_IN || '1d';
-  const refreshTokenExpiresIn: string = process.env.JWT_REFRESH_EXPIRES_IN || '7d';
+  // Cast: newer @types/jsonwebtoken narrows expiresIn to a template literal type
+  // that a plain string is not assignable to.
+  const accessTokenExpiresIn = (process.env.JWT_EXPIRES_IN || '1d') as SignOptions['expiresIn'];
+  const refreshTokenExpiresIn = (process.env.JWT_REFRESH_EXPIRES_IN || '7d') as SignOptions['expiresIn'];
   
   const accessTokenOptions: SignOptions = {
     expiresIn: accessTokenExpiresIn,
@@ -850,8 +854,8 @@ export const refreshToken = async (refreshToken: string): Promise<AuthResult | n
     
     const jwtSecret: string = process.env.JWT_SECRET || 'secret';
     const jwtRefreshSecret: string = process.env.JWT_REFRESH_SECRET || 'refresh_secret';
-    const accessTokenExpiresIn: string = process.env.JWT_EXPIRES_IN || '1d';
-    const refreshTokenExpiresIn: string = process.env.JWT_REFRESH_EXPIRES_IN || '7d';
+    const accessTokenExpiresIn = (process.env.JWT_EXPIRES_IN || '1d') as SignOptions['expiresIn'];
+    const refreshTokenExpiresIn = (process.env.JWT_REFRESH_EXPIRES_IN || '7d') as SignOptions['expiresIn'];
     
     const accessTokenOptions: SignOptions = {
       expiresIn: accessTokenExpiresIn,

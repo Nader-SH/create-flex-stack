@@ -324,11 +324,10 @@ async function generatePrismaSchema(config: ProjectConfig, backendPath: string):
   };
 
   const provider = providerMap[config.database] || 'postgresql';
-  const urlEnv = provider === 'sqlite' 
-    ? 'file:./dev.db' 
-    : provider === 'mongodb'
-    ? 'env("MONGODB_URI")'
-    : 'env("DATABASE_URL")';
+  // Prisma resolves the connection string from DATABASE_URL for every provider
+  // (including SQLite, whose value is "file:./dev.db"). A raw, unquoted path is
+  // invalid schema syntax, so always reference the env var.
+  const urlEnv = 'env("DATABASE_URL")';
 
   let schema = `// This is your Prisma schema file,
 // learn more about it in the docs: https://pris.ly/d/prisma-schema

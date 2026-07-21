@@ -62,6 +62,16 @@ async function generateDockerCompose(config: ProjectConfig, rootPath: string): P
       DB_USER: \${DB_USER:-admin}
       DB_PASSWORD: \${DB_PASSWORD:-password}
       DB_NAME: \${DB_NAME:-${config.projectName}_db}`;
+
+    // Prisma reads DATABASE_URL. Inside the compose network the host is the DB
+    // service name (not localhost), so provide a container-correct URL here.
+    if (config.orm === 'prisma') {
+      const scheme =
+        config.database === 'mysql' || config.database === 'mariadb' ? 'mysql' : 'postgresql';
+      const suffix = scheme === 'postgresql' ? '?schema=public' : '';
+      dbEnv += `
+      DATABASE_URL: ${scheme}://\${DB_USER:-admin}:\${DB_PASSWORD:-password}@${config.database}:${dbPort}/\${DB_NAME:-${config.projectName}_db}${suffix}`;
+    }
   } else if (isMongoDB) {
     dbService = `  mongodb:
     image: mongo:7

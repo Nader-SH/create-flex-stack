@@ -14,8 +14,8 @@ That's it! No installation needed. The CLI will guide you through the setup proc
 
 ### Backend Frameworks
 - ✅ **ExpressJS** (Fully Implemented)
+- ✅ **Fastify** (Fully Implemented)
 - ⏳ NestJS (Stub - Coming Soon)
-- ⏳ Fastify (Stub - Coming Soon)
 - ⏳ Hono (Stub - Coming Soon)
 - ⏳ Koa (Stub - Coming Soon)
 - ⏳ AdonisJS (Stub - Coming Soon)
